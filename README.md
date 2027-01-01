@@ -1,0 +1,9 @@
+# SON KART
+
+Tarayıcıda oynanan, 2-6 kişilik kart oyunu. Sayfayı açan kişi **MASA AÇ** der, çıkan linki arkadaşlarına atar, herkes kendi telefonundan oynar. Hesap ve kurulum yok.
+
+- Oyun masayı açan kişinin sayfasında çalışır; o sayfa açık kaldıkça masa da açıktır.
+- Diğerleri ona doğrudan (WebRTC) bağlanır. Tarayıcıları buluşturmak için PeerJS'in ücretsiz sunucusu kullanılır, oyun iletileri oradan geçmez. Doğrudan bağlantıda iki taraf birbirinin internet adresini görebilir.
+- Skorlar yalnızca masayı açan tarayıcıda saklanır.
+
+Kullanılan kitaplıklar: three.js (MIT), Rapier (Apache-2.0), qrcode-generator (MIT). Lisanslar `vendor/lisans` klasöründe ve dosyaların başında.

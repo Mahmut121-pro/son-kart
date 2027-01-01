@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>SON KART</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0e0e14">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Elindeki kartları ilk bitiren dans eder, kalanlar saçma sapan şekillerde ölür.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SON KART">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 2h38l12 12v44a4 4 0 0 1-4 4H18L6 50V6a4 4 0 0 1 2-4z' fill='%2316161d' stroke='%23ff5a36' stroke-width='3'/%3E%3Cpath d='M14 30c0-13 8-19 18-19s18 6 18 19v5l-4 4v8l-5 5H23l-5-5v-8l-4-4z' fill='%23f5ecd7'/%3E%3Ccircle cx='24' cy='29' r='5.5' fill='%230c0c11'/%3E%3Ccircle cx='25' cy='30' r='2.4' fill='%23ff5a36'/%3E%3Cpath d='M36 22h6l3 3v11h-7l-3-3z' fill='%230c0c11'/%3E%3Cpath d='M19 39q13 6 26 0-2 10-13 10T19 39z' fill='%230c0c11'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./public/style.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./simge-192.png">
+<meta name="robots" content="noindex">
+<script>globalThis.SONKART_WEB = true;</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/",
+    "@dimforge/rapier3d-deterministic-compat": "./vendor/rapier.mjs",
+    "qrcode-generator": "./vendor/qrcode.mjs"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="flat" aria-hidden="true"></div>
+<div id="ui"></div>
+</div>
+<noscript><p class="noscript">SON KART için JavaScript gerekli. Tarayıcı ayarlarından açıp sayfayı yenile.</p></noscript>
+<script type="module" src="./public/js/main.js"></script>
+</body>
+</html>
