@@ -44,12 +44,12 @@ let quality = store.get('sonkart.quality');
 if (!QUALITY.includes(quality)) quality = 'auto';
 // Otomatikte kare hızı yetmeyince inilen kademe bir gün hatırlanır: oyun bir dahaki sefere baştan akıcı açılır.
 let learned = null;
-try { const t = JSON.parse(store.get('sonkart.kademe2')); if (t && Date.now() - t.at < 864e5 && ['low', 'mini', 'flat'].includes(t.tier)) learned = t.tier; } catch { /* kayıt yok */ }
+try { const t = JSON.parse(store.get('sonkart.kademe3')); if (t && Date.now() - t.at < 864e5 && ['low', 'mini', 'flat'].includes(t.tier)) learned = t.tier; } catch { /* kayıt yok */ }
 const levelNow = () => (quality !== 'auto' ? quality : learned || (coarse || Math.min(screen.width, screen.height) < 700 ? 'low' : 'high'));
 const forceFlat = params.has('duz');
 function onTier(tier) {
   learned = tier;
-  store.set('sonkart.kademe2', JSON.stringify({ tier, at: Date.now() }));
+  store.set('sonkart.kademe3', JSON.stringify({ tier, at: Date.now() }));
   if (tier === 'flat') goFlat('kare hızı düşük');
 }
 
@@ -128,7 +128,7 @@ const ui = createUI({
   },
   graphicsLabel: () => LABEL[quality],
   onCycleGraphics: () => {
-    store.del('sonkart.kademe2'); learned = null;
+    store.del('sonkart.kademe3'); learned = null;
     quality = QUALITY[(QUALITY.indexOf(quality) + 1) % QUALITY.length];
     store.set('sonkart.quality', quality);
     rebuildStage();

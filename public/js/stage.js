@@ -283,7 +283,7 @@ export class Stage {
     setDetail(this.low ? 0.6 : 1); if (this.low) usePlainLight();
     const r = this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
     r.outputColorSpace = SRGBColorSpace; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = true;
-    this.maxDpr = this.low ? 1.5 : 2; this.dprScale = 1; this.badT = 0; this.stuck = 0; this.tick = 0;
+    this.maxDpr = this.low ? 1.5 : 2; this.dprScale = 1; this.badT = 0; this.stuck = 0; this.tick = 0; this.touch = matchMedia('(pointer: coarse)').matches;
     this.scene = new Scene(); this.scene.background = new Color('#07050d'); this.scene.fog = new Fog('#0a0714', 9, 26);
     this.camera = new PerspectiveCamera(40, 1, 0.1, 60); this.camera.position.set(0, 3.4, 4.4);
     this.t = 0; this.last = 0; this.bottom = 0; this.swept = false; this.lost = false; this.disposed = false; this.errAt = 0;
@@ -583,6 +583,7 @@ export class Stage {
   // Kare hızı uzun süre düşükse önce çözünürlüğü dene-gör ile azalt; işe yaramıyorsa (ör. 30 kareye kilitli güç tasarrufu) geri al ve bırak.
   // 25 karenin altında kalıyorsa kademe düşür.
   _adapt(real) {
+    if (real > 0.7 || (!this.touch && !document.hasFocus())) { this.badT = 0; this.slowT = 0; return; } // saniyede 1 kare: tarayıcı arkadaki pencereyi kısmış, cihaz yavaş değil
     if (real > 0.25) { this.slowT = 0; if (++this.stuck >= 6 && this.t > 1) this._stepDown(); return; } this.stuck = max(0, this.stuck - 0.2);
     this.avg = lerp(this.avg ?? real, real, 0.05); this.badT = this.avg > 0.040 && this.t > 3 ? this.badT + real : max(0, this.badT - real * 2);
     if (this.badT > 3) { this.avg = 0.03; this._stepDown(); return; } if (this.noAdapt) return; const tr = this.trial;
