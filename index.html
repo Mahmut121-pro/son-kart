@@ -13,29 +13,61 @@
 <meta name="apple-mobile-web-app-title" content="SON KART">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 2h38l12 12v44a4 4 0 0 1-4 4H18L6 50V6a4 4 0 0 1 2-4z' fill='%2316161d' stroke='%23ff5a36' stroke-width='3'/%3E%3Cpath d='M14 30c0-13 8-19 18-19s18 6 18 19v5l-4 4v8l-5 5H23l-5-5v-8l-4-4z' fill='%23f5ecd7'/%3E%3Ccircle cx='24' cy='29' r='5.5' fill='%230c0c11'/%3E%3Ccircle cx='25' cy='30' r='2.4' fill='%23ff5a36'/%3E%3Cpath d='M36 22h6l3 3v11h-7l-3-3z' fill='%230c0c11'/%3E%3Cpath d='M19 39q13 6 26 0-2 10-13 10T19 39z' fill='%230c0c11'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./public/style.css">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./simge-192.png">
 <meta name="robots" content="noindex">
-<script>globalThis.SONKART_WEB = true;</script>
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three.module.js",
-    "three/addons/": "./vendor/addons/",
-    "@dimforge/rapier3d-deterministic-compat": "./vendor/rapier.mjs",
-    "qrcode-generator": "./vendor/qrcode.mjs"
-  }
-}
-</script>
+<script>window.SONKART_WEB = true; window.globalThis = window.globalThis || window; (function () { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.CSS && CSS.supports && CSS.supports('container-type: size') ? './oyun/stil-ed2e73b8.css' : './oyun/stil-eski-be135ccd.css'; document.head.appendChild(l); })();</script>
+<link rel="modulepreload" href="./oyun/oyun-S7WIXTKB.js">
 </head>
 <body>
+<div id="acilis">
+<style>
+#acilis{position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;background:#0e0e14;color:#f5ecd7;font:500 17px/1.45 system-ui,Roboto,sans-serif;overflow:auto;text-align:center;padding:12vh 22px 30px}
+#acilis b{display:block;font-size:34px;letter-spacing:.06em;color:#ff5a36;margin-bottom:18px}
+#acilis .ne{max-width:520px;margin:0 auto}
+#acilis small{display:block;max-width:520px;margin:18px auto 0;color:#9a95a5;font-size:13px;word-break:break-word}
+#acilis button{margin:22px 0 0;padding:14px 30px;border:0;background:#ff5a36;color:#0d0d10;font:700 19px system-ui,Roboto,sans-serif}
+</style>
+<b>SON KART</b><div class="ne" id="acilis-ne">Yükleniyor…</div><button type="button" id="acilis-dene" style="display:none">Yeniden dene</button><small id="acilis-neden"></small>
+</div>
+<script>
+// Açılış gözcüsü: oyun dosyaları gelene dek "Yükleniyor" durur; gelmezse ya da hata verirse boş ekran yerine nedeni yazar. Eski tarayıcıda da çalışsın diye sade yazıldı.
+(function () {
+  var kutu = document.getElementById('acilis'), ne = document.getElementById('acilis-ne'), neden = document.getElementById('acilis-neden'), dene = document.getElementById('acilis-dene');
+  var bitti = false, hatalar = [], basla = Date.now();
+  function surum() { var m = /(Firefox|SamsungBrowser|MiuiBrowser|CriOS|Chrome|Version)\/([\d.]+)/.exec(navigator.userAgent); return (m ? m[1] + ' ' + m[2] : 'tarayıcı bilinmiyor') + ' · ' + window.innerWidth + 'x' + window.innerHeight + ' · ' + Math.round((Date.now() - basla) / 1000) + ' sn'; }
+  function yaz(metin, dugme) { kutu.style.display = ''; ne.textContent = metin; dene.style.display = dugme ? '' : 'none'; neden.textContent = (hatalar.length ? 'Neden: ' + hatalar.slice(0, 3).join(' | ') + ' · ' : '') + surum(); }
+  var YARDIM = ' Yine olmazsa sağ üstteki üç nokta menüsünden "Chrome\'da aç"a dokun.';
+  function hata(metin) { if (hatalar.indexOf(metin) < 0) hatalar.push(metin); if (!bitti) yaz('Oyun açılamadı. "Yeniden dene"ye dokun.' + YARDIM, true); }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && (t.src || t.href)) { if (/^(SCRIPT|LINK)$/.test(t.tagName) && !/manifest|icon/.test(t.rel || '')) hata('dosya inmedi: ' + String(t.src || t.href).split('/').pop()); return; }
+    hata(e.message || 'bilinmeyen hata');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { if (!bitti) hata(String(e.reason && e.reason.message || e.reason)); });
+  setTimeout(function () { if (!bitti && !hatalar.length) yaz('İnternet yavaş, oyun hâlâ iniyor…', false); }, 7000);
+  setTimeout(function () { if (!bitti && !hatalar.length) { hatalar.push('dosyalar 25 saniyede inmedi'); yaz('Oyun inemedi. İnternetini kontrol edip "Yeniden dene"ye dokun.' + YARDIM, true); } }, 25000);
+  dene.onclick = function () { location.reload(); };
+  // main.js giriş ekranını çizince çağırır. Çizilen ekran gerçekten görünüyor mu diye de bakılır.
+  window.SONKART_ACILDI = function () {
+    bitti = true; kutu.style.display = 'none';
+    function bak(son) {
+      var hepsi = document.querySelectorAll('#ui button'), a = document.getElementById('app').getBoundingClientRect(), i;
+      for (i = 0; i < hepsi.length; i++) if (hepsi[i].getBoundingClientRect().width > 20 && a.width > 200) return;
+      if (!son) return setTimeout(function () { bak(true); }, 2500);
+      if (window.innerWidth > 50) { hatalar.push('ekran çizilemedi ' + Math.round(a.width) + 'x' + Math.round(a.height)); yaz('Oyun yüklendi ama ekrana çizilemedi. "Yeniden dene"ye dokun.' + YARDIM, true); }
+    }
+    setTimeout(bak, 800);
+  };
+})();
+</script>
 <div id="app">
 <canvas id="stage" aria-hidden="true"></canvas>
 <div id="flat" aria-hidden="true"></div>
 <div id="ui"></div>
 </div>
 <noscript><p class="noscript">SON KART için JavaScript gerekli. Tarayıcı ayarlarından açıp sayfayı yenile.</p></noscript>
-<script type="module" src="./public/js/main.js"></script>
+<script type="module" src="./oyun/oyun-S7WIXTKB.js"></script>
+<script nomodule>window.SONKART_ESKI = true; throw new Error('Tarayıcı çok eski. Play Store\'dan Chrome\'u güncelle.');</script>
 </body>
 </html>
