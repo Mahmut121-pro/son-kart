@@ -315,8 +315,16 @@ export class Stage {
   }
   setTier(tier) { if (tier === this.tier || !MAX_PIXELS[tier]) return; this.tier = tier; this.low = tier !== 'high'; if (this.low) this.quality = 'low'; this.dprScale = 1; this.noAdapt = false; this.trial = null; this._applyTier(); this._shadowBudget(); this.resize(); }
   // Ayar "Otomatik" ise kare hızı belirgin düşünce bir alt kademeye iner; en altta düz masa vardır.
+  // Seyrek kare her zaman yavaş cihaz demek değildir: arkada kalan ya da üstü örtülen pencerede tarayıcı kareyi kendisi kısar
+  // (RTX'li bilgisayarda saniyede 1 kare görüldü). İnmeden önce bir karenin gerçekte kaç ms sürdüğü ölçülür; readPixels çizimin bitmesini bekletir.
+  _slow() {
+    const gl = this.renderer.getContext(), px = new Uint8Array(4); let best = 1e9;
+    for (let i = 0; i < 2; i++) { const t = performance.now(); this.renderer.render(this.scene, this.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); best = min(best, performance.now() - t); }
+    return best > 22;
+  }
   _stepDown() {
     const next = LOWER[this.tier]; if (!this.auto || (next === 'flat' && this.show)) return;
+    if (!this._slow()) { this.badT = 0; this.stuck = 0; this.slowT = 0; return; }
     this.badT = 0; this.stuck = 0; if (next !== 'flat') this.setTier(next); this.onTier?.(next);
   }
 
