@@ -37,7 +37,7 @@ function meet(id, token, { onMessage, onFail = () => {}, onOpen = () => {}, keep
     ws.onclose = () => {
       clearTimeout(limit); clearInterval(beat);
       if (closed || ws !== mine) return;
-      if (keep) { onFail('meet'); retry = setTimeout(open, Math.min(15000, 1000 * 1.7 ** tries++)); } else if (!ready) onFail('meet');
+      if (keep) { onFail('meet'); retry = setTimeout(open, Math.min(15000, 1000 * 1.7 ** tries++)); } else onFail('meet');
     };
   };
   const send = (m) => { if (ws?.readyState !== 1) return false; ws.send(JSON.stringify(m)); return true; };
@@ -51,6 +51,14 @@ function candidates(pc) {
   const put = (c) => pc.addIceCandidate(c).catch(() => {});
   return { add(c) { if (pc.remoteDescription) put(c); else if (wait.length < 60) wait.push(c); }, flush() { for (const c of wait) put(c); wait = []; } };
 }
+
+// Buluşma sunucusu yalnız PeerJS istemcisinin ileti biçimini kabul eder, başka biçim gönderenin hattını 1008 ile kapatır.
+const wire = (link) => ({
+  offer: (d) => ({ sdp: { type: 'offer', sdp: d.sdp }, type: 'data', connectionId: link, label: link, reliable: true, serialization: 'json' }),
+  answer: (d) => ({ sdp: { type: 'answer', sdp: d.sdp }, type: 'data', connectionId: link }),
+  candidate: (c) => ({ candidate: c.toJSON ? c.toJSON() : c, type: 'data', connectionId: link }),
+});
+const linkOf = (m) => (/^[\w-]{4,60}$/.test(m.payload?.connectionId) ? m.payload.connectionId : 'dc_0000');
 
 const asSocket = () => ({ readyState: 0, onopen: null, onmessage: null, onclose: null, onerror: null, reason: '' });
 
@@ -72,9 +80,10 @@ async function makeTable() {
   });
   const guests = new Map(); // arayan kimliği -> misafir
 
-  function guest(src, offer) {
+  function guest(src, offer, link) {
+    const pack = wire(link);
     guests.get(src)?.end();
-    if (guests.size >= MAX_GUESTS) { line.send({ type: 'ANSWER', dst: src, payload: { no: 'full' } }); return; }
+    if (guests.size >= MAX_GUESTS) { line.send({ type: 'LEAVE', dst: src }); return; }
     const pc = peer(), ice = candidates(pc), allow = makeBucket(RATE);
     let ch = null, over = false, heard = Date.now();
     const conn = {
@@ -86,7 +95,7 @@ async function makeTable() {
     const me = { end, ice };
     const born = Date.now(), watch = setInterval(() => { if (Date.now() - heard > SILENT || (!ch && Date.now() - born > 30000)) end(); }, 2000);
     guests.set(src, me);
-    pc.onicecandidate = (e) => { if (e.candidate) line.send({ type: 'CANDIDATE', dst: src, payload: { candidate: e.candidate.toJSON() } }); };
+    pc.onicecandidate = (e) => { if (e.candidate) line.send({ type: 'CANDIDATE', dst: src, payload: pack.candidate(e.candidate) }); };
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') end(); };
     pc.ondatachannel = (e) => {
       if (ch) return e.channel.close();
@@ -105,7 +114,7 @@ async function makeTable() {
     (async () => {
       await pc.setRemoteDescription({ type: 'offer', sdp: offer.sdp }); ice.flush();
       await pc.setLocalDescription(await pc.createAnswer());
-      line.send({ type: 'ANSWER', dst: src, payload: { sdp: pc.localDescription.sdp } });
+      line.send({ type: 'ANSWER', dst: src, payload: pack.answer(pc.localDescription) });
     })().catch((x) => { console.warn('Katılma isteği kabul edilemedi:', x.message); end(); });
   }
   function openLine() {
@@ -120,7 +129,7 @@ async function makeTable() {
       onMessage(m) {
         const src = typeof m.src === 'string' ? m.src.slice(0, 80) : '';
         if (!src) return;
-        if (m.type === 'OFFER' && typeof m.payload?.sdp === 'string' && m.payload.sdp.length < 20000) guest(src, m.payload);
+        if (m.type === 'OFFER' && typeof m.payload?.sdp?.sdp === 'string' && m.payload.sdp.sdp.length < 20000) guest(src, m.payload.sdp, linkOf(m));
         else if (m.type === 'CANDIDATE' && m.payload?.candidate) guests.get(src)?.ice.add(m.payload.candidate);
       },
     });
@@ -158,7 +167,7 @@ export const tableInfo = () => (table && !table.then ? table : null);
 export function guestSocket(code) {
   const s = asSocket(), dst = PREFIX + cleanCode(code);
   if (typeof RTCPeerConnection === 'undefined') { s.send = s.close = () => {}; s.reason = TEXT.old; setTimeout(() => { s.readyState = 3; s.onclose?.(); }, 0); return s; }
-  const pc = peer(), ice = candidates(pc), ch = pc.createDataChannel('son-kart');
+  const link = `dc_${randomToken(10).replace(/[-_]/g, 'x')}`, pack = wire(link), pc = peer(), ice = candidates(pc), ch = pc.createDataChannel(link);
   let answered = false, line = null;
   const end = (why) => {
     if (s.readyState > 1) return;
@@ -173,21 +182,22 @@ export function guestSocket(code) {
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') end('link'); };
   const early = [];
   let offered = false;
-  pc.onicecandidate = (e) => { if (!e.candidate) return; const c = e.candidate.toJSON(); if (offered) line.send({ type: 'CANDIDATE', dst, payload: { candidate: c } }); else early.push(c); };
+  pc.onicecandidate = (e) => { if (!e.candidate) return; const c = pack.candidate(e.candidate); if (offered) line.send({ type: 'CANDIDATE', dst, payload: c }); else early.push(c); };
   s.send = (text) => { if (ch.readyState === 'open') ch.send(text); };
   s.close = () => { const f = s.onclose; s.onclose = null; end('link'); s.onclose = f; };
   line = meet(`son-kart-${randomToken(14).replace(/[-_]/g, 'x')}`, randomToken(12), {
-    onFail: () => end('meet'),
+    onFail: () => { if (!answered) end('meet'); },
     async onOpen() {
       try {
         await pc.setLocalDescription(await pc.createOffer());
-        line.send({ type: 'OFFER', dst, payload: { sdp: pc.localDescription.sdp } });
-        offered = true; for (const c of early) line.send({ type: 'CANDIDATE', dst, payload: { candidate: c } });
+        line.send({ type: 'OFFER', dst, payload: pack.offer(pc.localDescription) });
+        offered = true; for (const c of early) line.send({ type: 'CANDIDATE', dst, payload: c });
       } catch { end('link'); }
     },
     onMessage(m) {
       if (m.src !== dst && m.type !== 'EXPIRE') return;
-      if (m.type === 'ANSWER') { if (m.payload?.no) return end(m.payload.no); answered = true; pc.setRemoteDescription({ type: 'answer', sdp: String(m.payload?.sdp) }).then(() => ice.flush(), () => end('link')); }
+      if (m.type === 'LEAVE' && !answered) end('full');
+      else if (m.type === 'ANSWER' && !answered) { answered = true; pc.setRemoteDescription({ type: 'answer', sdp: String(m.payload?.sdp?.sdp) }).then(() => ice.flush(), () => end('link')); }
       else if (m.type === 'CANDIDATE' && m.payload?.candidate) ice.add(m.payload.candidate);
       else if (m.type === 'EXPIRE' && !answered) end('none');
     },
