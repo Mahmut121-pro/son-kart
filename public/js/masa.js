@@ -6,17 +6,14 @@ import { store } from './net.js';
 import { cleanCode, makeBucket, newCode, randomToken } from '../../server/rastgele.js';
 
 const SIGNAL = 'wss://0.peerjs.com/peerjs', PREFIX = 'son-kart-masa-';
-const ICE = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-  // PeerJS'in herkese açık aktarma sunucuları: doğrudan bağlanamayan ağlarda denenir, çalışacağının sözü yok
-  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
-];
+// Yalnız adres öğrenmek için. Ücretsiz ve güvenilir bir aktarma (TURN) sunucusu yok: doğrudan bağlantıya izin vermeyen ağlar giremez.
+const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const RATE = { burst: 30, perSecond: 15, drops: 300 };
 const MAX_MESSAGE = 4096, MAX_GUESTS = 20, SILENT = 16000, MAX_BUFFER = 1 << 20;
 const TEXT = {
   none: 'Bu kodla açık masa yok. Masayı açan kişinin sayfası açık mı? Link eskiyse yenisini iste.',
-  meet: 'Buluşma sunucusuna ulaşılamıyor. İnternetini kontrol et, yeniden deneniyor.',
-  link: 'Masa bulundu ama bağlantı kurulamadı. Mobil internetteysen Wi‑Fi’ye geçip dene.',
+  meet: 'Buluşma sunucusuna ulaşılamıyor, yeniden deneniyor. İnternetini kontrol et.',
+  link: 'Masa bulundu ama bu ağdan bağlanılamıyor, yeniden deneniyor. Mobil internetteysen Wi‑Fi’ye geçip dene.',
   full: 'Masada çok fazla bağlantı var. Biraz sonra yeniden dene.',
   old: 'Bu tarayıcı bağlantı kuramıyor. Güncel Chrome ya da Safari ile aç.',
 };

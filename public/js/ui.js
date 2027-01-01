@@ -803,7 +803,7 @@ export function createUI(opts) {
     j.go.disabled = busy;
     j.codeBox.hidden = !needCode && !choose;
     j.codeBox.firstChild.textContent = choose && !needCode ? 'Oda kodu (arkadaşının masasına gireceksen)' : 'Oda kodu (linki atan kişinin ekranında yazar)';
-    j.info.textContent = joinInfo || (status === 'offline' ? net.reason || 'Oyuna ulaşılamıyor, deneniyor. Oyunun açık olduğu bilgisayar açık mı? Link eskiyse yenisini iste.' : '');
+    j.info.textContent = joinInfo || (status === 'connecting' && net.reason) || (status === 'offline' ? net.reason || 'Oyuna ulaşılamıyor, deneniyor. Oyunun açık olduğu bilgisayar açık mı? Link eskiyse yenisini iste.' : '');
   }
 
   // ==== lobi ===============================================================================================================
